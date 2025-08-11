@@ -1,349 +1,480 @@
-<!--
-LUDO (Single-file) - GitHub Pages ready
-File: index.html
-Author: Generated for AV Botz Owner - Aman Vishwakarma
-
-How to deploy on GitHub Pages:
-1. Create a new GitHub repo (e.g. `ludo-avbotz`).
-2. Add this file as `index.html` at repo root and commit to `main`.
-3. (Optional) Add a README.md.
-4. In GitHub -> Settings -> Pages -> Select Branch: `main` and folder `/ (root)` -> Save.
-5. After a minute the site will be live at `https://<your-username>.github.io/<repo-name>/`.
-
-This single-file Ludo supports:
-- Pass-and-play (2-4 players) on same device
-- Single-player vs simple CPU bots
-- Dice animation, token movement, classic "need 6 to enter" rule
-
-Notes & limitations (simple, extensible):
-- UI is responsive but intentionally kept simple so it is easy to extend.
-- You can later replace visuals or add online multiplayer (Socket.io + React).
-
-Enjoy! — Tell me if you want a prettier board or React version + Socket server.
---><!doctype html>
-
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Ludo — AV Botz</title>
-  <style>
-    :root{--bg:#0f1724;--card:#0b1220;--accent:#22c1c3;--p0:#e11d48;--p1:#06b6d4;--p2:#84cc16;--p3:#f59e0b}
-    body{margin:0;font-family:Inter,Segoe UI,Arial;background:linear-gradient(180deg,#021024 0%,#071429 100%);color:#e6eef6;display:flex;align-items:flex-start;justify-content:center;padding:20px}
-    .app{max-width:1100px;width:100%;display:grid;grid-template-columns:420px 1fr;gap:18px}
-    .panel{background:rgba(255,255,255,0.03);padding:14px;border-radius:12px;box-shadow:0 6px 18px rgba(2,6,23,0.6)}
-    header{display:flex;align-items:center;gap:12px}
-    h1{font-size:18px;margin:0}
-    .board{background:linear-gradient(180deg,#07192a,#0b2330);padding:12px;border-radius:10px;min-height:520px;display:flex;flex-direction:column;align-items:center}
-    .grid{display:grid;grid-template-columns:repeat(11,42px);grid-template-rows:repeat(11,42px);gap:4px}
-    .cell{width:42px;height:42px;border-radius:6px;background:rgba(255,255,255,0.02);display:flex;align-items:center;justify-content:center;font-size:12px;position:relative}
-    .home-slot{background:rgba(255,255,255,0.03);border:2px dashed rgba(255,255,255,0.02)}
-    .token{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#062129;font-weight:700;font-size:12px;position:absolute}
-    .token.p0{background:var(--p0);left:7px;top:7px}
-    .token.p1{background:var(--p1);left:7px;top:7px}
-    .token.p2{background:var(--p2);left:7px;top:7px}
-    .token.p3{background:var(--p3);left:7px;top:7px}
-    .controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-    button{background:linear-gradient(90deg,#0ea5a3,#06b6d4);border:none;color:#062129;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:700}
-    select,input{padding:8px;border-radius:8px;border:none;background:rgba(255,255,255,0.03);color:inherit}
-    .log{max-height:160px;overflow:auto;padding:8px;background:rgba(0,0,0,0.2);border-radius:8px;margin-top:10px;font-size:13px}
-    .sidebar{display:flex;flex-direction:column;gap:10px}
-    .players{display:flex;flex-direction:column;gap:6px}
-    .player-row{display:flex;align-items:center;gap:8px}
-    .badge{width:14px;height:14px;border-radius:3px}
-    .dice{width:72px;height:72px;border-radius:12px;background:linear-gradient(180deg,#fff 0%, #e6f9fa 100%);display:flex;align-items:center;justify-content:center;color:#062129;font-weight:800;font-size:28px}
-    footer{margin-top:10px;font-size:13px;color:#9fb6c0}
-    @media(max-width:900px){.app{grid-template-columns:1fr;}.grid{transform:scale(0.85)} }
-  </style>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Ludo — AV Botz</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a1b2a;
+    --card:#07202b;
+    --red:#e53935; --green:#16a34a; --yellow:#f59e0b; --blue:#06b6d4;
+    --glass: rgba(255,255,255,0.04);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:linear-gradient(180deg,#021026,#062033);font-family:Inter,system-ui,Arial;color:#e6f3f7;display:flex;align-items:center;justify-content:center;padding:18px}
+  .wrap{width:100%;max-width:1100px;display:grid;grid-template-columns:1fr 320px;gap:18px}
+  .gameCard{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:14px;border-radius:12px;box-shadow:0 8px 40px rgba(0,0,0,0.5)}
+  header{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+  header .logo{width:54px;height:54px;border-radius:8px;background:linear-gradient(90deg,var(--red),var(--blue));display:flex;align-items:center;justify-content:center;font-weight:800;color:#021; font-size:20px}
+  header h1{margin:0;font-size:16px}
+  .boardWrap{background:linear-gradient(180deg,#07242f,#031a26);padding:12px;border-radius:10px;display:flex;align-items:center;justify-content:center}
+  /* svg takes 100% width */
+  svg{max-width:720px;width:100%;height:auto;display:block}
+  /* controls */
+  .controls{display:flex;align-items:center;gap:8px;margin-top:12px}
+  .dice{
+    width:84px;height:84px;border-radius:12px;background:linear-gradient(180deg,#fff,#dff6f7);display:flex;align-items:center;justify-content:center;
+    color:#012125;font-weight:800;font-size:28px;box-shadow:0 8px 18px rgba(0,0,0,0.5);cursor:pointer;user-select:none;
+  }
+  .sidebar{display:flex;flex-direction:column;gap:10px;padding:10px}
+  .players{display:flex;flex-direction:column;gap:8px}
+  .playerRow{display:flex;align-items:center;gap:10px;background:var(--glass);padding:8px;border-radius:8px}
+  .swatch{width:18px;height:18px;border-radius:4px;border:3px solid rgba(0,0,0,0.25)}
+  .muted{opacity:0.8;color:#9fb6c0;font-size:13px}
+  button,select{padding:8px;border-radius:8px;border:none;background:linear-gradient(90deg,#06b6d4,#0ea5a3);color:#021;font-weight:700;cursor:pointer}
+  .log{background:rgba(0,0,0,0.25);padding:8px;border-radius:8px;min-height:80px;overflow:auto;font-size:13px}
+  @media(max-width:980px){ .wrap{grid-template-columns:1fr} .sidebar{order:2} .boardWrap{order:1} svg{max-width:600px} }
+</style>
 </head>
 <body>
-  <div class="app">
-    <div class="panel board">
+  <div class="wrap">
+    <div class="gameCard">
       <header>
-        <div style="width:52px;height:52px;border-radius:8px;background:linear-gradient(90deg,var(--p0),var(--p1));display:flex;align-items:center;justify-content:center;font-weight:800">L</div>
+        <div class="logo">L</div>
         <div>
-          <h1>Ludo — AV Botz (Single file)</h1>
-          <div style="font-size:13px;color:#9fb6c0">Pass-and-play + CPU. Push `index.html` to GitHub repo and enable Pages.</div>
+          <h1>Ludo — AV Botz</h1>
+          <div class="muted">Classic rules • 2–4 players • GitHub Pages ready</div>
         </div>
-      </header><div style="margin-top:12px;display:flex;gap:12px;align-items:center">
-    <div class="dice" id="dice">-</div>
-    <div style="display:flex;flex-direction:column">
-      <div style="font-size:13px;color:#9fb6c0">Current: <span id="currentPlayer">-</span></div>
-      <div style="font-size:13px;color:#9fb6c0">Mode: <span id="modeLabel">-</span></div>
+      </header>
+
+      <div class="boardWrap">
+        <!-- SVG board. Coordinates normalized for JS placement -->
+        <svg id="ludoBoard" viewBox="0 0 880 880" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <filter id="tokShadow" x="-50%" y="-50%" width="200%" height="200%">
+              <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000" flood-opacity="0.45"/>
+            </filter>
+            <style type="text/css"><![CDATA[
+              .cell { fill:#fff; stroke:#e6eef6; stroke-opacity:0.04 }
+              .homeBg { rx:16 }
+              .homeInner { fill:#fff; rx:10 }
+            ]]></style>
+          </defs>
+
+          <!-- background -->
+          <rect width="880" height="880" rx="18" fill="url(#bg)" opacity="0.02"></rect>
+
+          <!-- Corners: big colored home squares -->
+          <!-- Red (bottom-left) -->
+          <g id="homeRed">
+            <rect x="20" y="460" width="420" height="400" class="homeBg" fill="#ffefef" rx="18"/>
+            <rect x="56" y="496" width="332" height="332" class="homeInner" />
+            <!-- four inner dots -->
+            <circle cx="128" cy="568" r="28" fill="#e53935" />
+            <circle cx="296" cy="568" r="28" fill="#e53935" />
+            <circle cx="128" cy="736" r="28" fill="#e53935" />
+            <circle cx="296" cy="736" r="28" fill="#e53935" />
+            <text x="110" y="836" font-size="26" fill="#021">You</text>
+          </g>
+
+          <!-- Green (top-left) -->
+          <g id="homeGreen">
+            <rect x="20" y="20" width="420" height="400" class="homeBg" fill="#effff3" rx="18"/>
+            <rect x="56" y="56" width="332" height="332" class="homeInner"/>
+            <circle cx="128" cy="128" r="28" fill="#16a34a" />
+            <circle cx="296" cy="128" r="28" fill="#16a34a" />
+            <circle cx="128" cy="296" r="28" fill="#16a34a" />
+            <circle cx="296" cy="296" r="28" fill="#16a34a" />
+            <text x="160" y="24" font-size="20" fill="#021">Computer 2</text>
+          </g>
+
+          <!-- Yellow (top-right) -->
+          <g id="homeYellow">
+            <rect x="460" y="20" width="400" height="400" class="homeBg" fill="#fff9ec" rx="18"/>
+            <rect x="496" y="56" width="332" height="332" class="homeInner"/>
+            <circle cx="568" cy="128" r="28" fill="#f59e0b" />
+            <circle cx="736" cy="128" r="28" fill="#f59e0b" />
+            <circle cx="568" cy="296" r="28" fill="#f59e0b" />
+            <circle cx="736" cy="296" r="28" fill="#f59e0b" />
+            <text x="520" y="24" font-size="20" fill="#021">Computer 3</text>
+          </g>
+
+          <!-- Blue (bottom-right) -->
+          <g id="homeBlue">
+            <rect x="460" y="460" width="400" height="400" class="homeBg" fill="#e9fbff" rx="18"/>
+            <rect x="496" y="496" width="332" height="332" class="homeInner"/>
+            <circle cx="568" cy="568" r="28" fill="#06b6d4" />
+            <circle cx="736" cy="568" r="28" fill="#06b6d4" />
+            <circle cx="568" cy="736" r="28" fill="#06b6d4" />
+            <circle cx="736" cy="736" r="28" fill="#06b6d4" />
+            <text x="540" y="836" font-size="20" fill="#021">Computer 4</text>
+          </g>
+
+          <!-- center cross area -->
+          <g id="center">
+            <!-- small square center colored triangles -->
+            <polygon points="420,420 460,460 420,500 380,460" fill="#ef4444"/>
+            <polygon points="460,420 500,460 460,500 420,460" fill="#84cc16"/>
+            <polygon points="420,380 460,420 380,420 420,460" fill="#06b6d4"/>
+            <polygon points="460,380 500,420 460,420 500,380" fill="#f59e0b"/>
+          </g>
+
+          <!-- track cells: We'll render 52 small squares around -->
+          <g id="track"></g>
+
+          <!-- star safe tiles (example positions) -->
+          <g id="stars">
+            <!-- We'll draw stars on some positions later via JS if needed -->
+          </g>
+
+          <!-- tokens container (placed above board) -->
+          <g id="tokensLayer"></g>
+        </svg>
+      </div>
+
+      <div class="controls">
+        <div id="turnInfo" style="min-width:200px">
+          <div style="font-size:13px;color:#9fb6c0">Current</div>
+          <div id="currentName" style="font-weight:800;font-size:15px">-</div>
+        </div>
+
+        <div class="dice" id="diceBtn">Roll</div>
+
+        <select id="modeSel">
+          <option value="pass">Pass-and-play</option>
+          <option value="single">Single-player (vs CPU)</option>
+        </select>
+
+        <select id="playersSel">
+          <option value="2">2 players</option>
+          <option value="3">3 players</option>
+          <option value="4" selected>4 players</option>
+        </select>
+
+        <button id="newGame">New Game</button>
+      </div>
+
+      <div style="margin-top:10px" class="muted">Tip: click your token to move after rolling. Need a 6 to bring token out.</div>
+
+    </div>
+
+    <div class="gameCard sidebar">
+      <div style="font-weight:800">Players</div>
+      <div class="players" id="playersList"></div>
+
+      <div style="font-weight:800;margin-top:6px">Game Log</div>
+      <div class="log" id="log"></div>
+
+      <div style="margin-top:8px;display:flex;gap:8px">
+        <button id="downloadBtn">Download Board (PNG)</button>
+        <button id="githubHelp">Deploy Guide</button>
+      </div>
     </div>
   </div>
 
-  <div style="margin-top:12px;display:flex;gap:8px">
-    <button id="rollBtn">Roll Dice</button>
-    <button id="newBtn">New Game</button>
-    <select id="modeSel">
-      <option value="pass">Pass-and-play (2-4)</option>
-      <option value="single">Single-player (vs CPU bots)</option>
-    </select>
-    <select id="playersSel">
-      <option value="2">2 Players</option>
-      <option value="3">3 Players</option>
-      <option value="4" selected>4 Players</option>
-    </select>
-  </div>
+<script>
+/*
+  Ludo core logic with SVG coordinate mapping.
+  - 52 track positions in order
+  - START_OFFSETS define where each color's first on-board cell is
+  - tokens are SVG circles moved around by setting cx/cy
+  - simplified final stretch omitted for brevity (can be added later)
+*/
 
-  <div class="grid" id="grid" style="margin-top:12px"></div>
+const SVG = document.getElementById('ludoBoard');
+const trackG = document.getElementById('track');
+const tokensLayer = document.getElementById('tokensLayer');
+const logEl = document.getElementById('log');
+const currentNameEl = document.getElementById('currentName');
 
-  <div class="log" id="log"></div>
-</div>
+const COLORS = [
+  {name:'Red', color:'#e53935'},
+  {name:'Green', color:'#16a34a'},
+  {name:'Yellow', color:'#f59e0b'},
+  {name:'Blue', color:'#06b6d4'}
+];
 
-<div class="panel sidebar">
-  <div style="font-weight:800">Players</div>
-  <div class="players" id="playersList"></div>
+// normalized positions around the board (x,y)
+const TRACK_COORDS = [
+  // bottom row left to right (positions 0..10)
+  [110,740],[180,740],[250,740],[320,740],[390,740],[460,740],[530,740],[600,740],[670,740],[740,740],[810,740],
+  // right column upward (11..20)
+  [810,670],[810,600],[810,530],[810,460],[810,390],[810,320],[810,250],[810,180],[810,110],[810,40],
+  // top row right->left (21..31)
+  [740,40],[670,40],[600,40],[530,40],[460,40],[390,40],[320,40],[250,40],[180,40],[110,40],[40,40],
+  // left column down (32..41)
+  [40,110],[40,180],[40,250],[40,320],[40,390],[40,460],[40,530],[40,600],[40,670],[40,740],
+  // middle left -> center area filler to reach 52 (42..51)
+  [110,320],[180,320],[250,320],[320,320],[530,320],[600,320],[670,320],[740,320],[740,460],[670,460]
+];
+// If length differs, pad by repeating last (just safeguard)
+while(TRACK_COORDS.length < 52) TRACK_COORDS.push(TRACK_COORDS[TRACK_COORDS.length-1]);
 
-  <div style="margin-top:8px">
-    <div style="font-weight:800">Controls</div>
-    <div class="controls">
-      <button id="undoBtn">Undo (not implemented)</button>
-      <button id="hintBtn">Hint (AI picks)</button>
-    </div>
-  </div>
+const START_OFFSETS = [0,13,26,39]; // where each color's entering square is (approx)
+let players = []; // {id, name, colorIndex, isBot}
+let tokens = {};  // tokens[playerId] = [pos,pos,pos,pos] -> pos null=home or 0..51
+let current = 0;
+let diceVal = 0;
+let mode = 'pass';
+let playersCount = 4;
+let rolling = false;
 
-  <div style="margin-top:8px">
-    <div style="font-weight:800">How to play (short)</div>
-    <div style="font-size:13px;color:#9fb6c0">Roll a 6 to take a token out of home. Click a token to move. If you land on opponent token, you send it home. First player to bring all tokens to finish wins.</div>
-  </div>
+function log(text){
+  const t = new Date().toLocaleTimeString();
+  logEl.innerHTML = `<div>[${t}] ${text}</div>` + logEl.innerHTML;
+}
 
-  <footer>
-    Built for AV Botz — Push to GitHub Pages to publish.
-  </footer>
-</div>
+// draw track cells (visual)
+function drawTrack(){
+  trackG.innerHTML = '';
+  for(let i=0;i<52;i++){
+    const g = createSVG('g');
+    const [x,y] = TRACK_COORDS[i];
+    const rect = createSVG('rect', { x:x-22, y:y-22, width:44, height:44, rx:6, class:'cell', fill:'#ffffff', opacity:0.03});
+    const txt = createSVG('text', { x:x-12, y:y+5, fontSize:10, fill:'#9fb6c0', opacity:0.15 });
+    txt.textContent = i;
+    g.appendChild(rect); g.appendChild(txt);
+    trackG.appendChild(g);
+  }
+}
+function createSVG(tag, attrs={}){
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for(const k in attrs) el.setAttribute(k, attrs[k]);
+  return el;
+}
 
-  </div>  <script>
-    // Simple Ludo model: linear track 52 cells (0..51). Each color has a start offset.
-    const START_OFFSETS = [0,13,26,39]; // red,blue,green,yellow typical offsets
-    const HOME_ENTRY = [50,11,24,37]; // simplified entry to final stretch
-    // final stretch length of 6 per player; we'll use indices -1..-6 to denote finished positions
-
-    const COLORS = ['Red','Cyan','Lime','Amber'];
-    const COLOR_KEYS = ['p0','p1','p2','p3'];
-
-    // Game state
-    let players = []; // {id, name, colorIndex, isBot}
-    let tokens = {}; // tokens[playerId] = [pos,pos,pos,pos] pos: null->home, 0..51 -> track, 100+ -> finished index
-    let current = 0; // player index in players
-    let diceVal = 0;
-    let playersCount = 4;
-    let mode = 'pass';
-
-    const gridEl = document.getElementById('grid');
-    const diceEl = document.getElementById('dice');
-    const rollBtn = document.getElementById('rollBtn');
-    const newBtn = document.getElementById('newBtn');
-    const modeSel = document.getElementById('modeSel');
-    const playersSel = document.getElementById('playersSel');
-    const logEl = document.getElementById('log');
-    const currentPlayerEl = document.getElementById('currentPlayer');
-    const playersListEl = document.getElementById('playersList');
-    const modeLabel = document.getElementById('modeLabel');
-
-    function log(text){ const d=new Date().toLocaleTimeString(); logEl.innerHTML = `<div>[${d}] ${text}</div>`+logEl.innerHTML }
-
-    function makeGrid(){
-      gridEl.innerHTML='';
-      // We'll make a 11x11 visual grid and map linear positions around it.
-      const N=11; // 11x11
-      const cellMap = new Array(N*N).fill(null).map((_,i)=>({el:null, idx:i}));
-      for(let r=0;r<N;r++){
-        for(let c=0;c<N;c++){
-          const div=document.createElement('div');div.className='cell';div.dataset.r=r;div.dataset.c=c;
-          gridEl.appendChild(div);
-        }
-      }
-      // Map track positions onto specific cells (hand crafted layout). We'll choose 52 positions going around.
-      // Hardcode coordinates (row,col) for the 52 track cells in order.
-      const coords = [
-        [5,0],[5,1],[5,2],[5,3],[5,4],[5,5],[5,6],[5,7],[5,8],[5,9],[5,10],
-        [4,10],[3,10],[2,10],[1,10],[0,10],[0,9],[0,8],[0,7],[0,6],[0,5],[0,4],
-        [0,3],[0,2],[0,1],[0,0],[1,0],[2,0],[3,0],[4,0],[6,0],[7,0],[8,0],[9,0],[10,0],
-        [10,1],[10,2],[10,3],[10,4],[10,5],[10,6],[10,7],[10,8],[10,9],[10,10],[9,10],[8,10],[7,10]
-      ];
-      // coords length 52? let's ensure by repeating some to reach 52
-      while(coords.length<52){ coords.push([6,10]); }
-
-      // Label cells with index
-      const allCells = Array.from(gridEl.children);
-      coords.forEach((rc,i)=>{
-        const idx = rc[0]*11+rc[1];
-        const cell = allCells[idx];
-        cell.dataset.track = i;
-        cell.innerHTML = `<div style="font-size:10px;color:rgba(255,255,255,0.2)">${i}</div>`;
-      });
-
-      // mark home areas (corners) for visual
-      const corners = [[0,0],[0,10],[10,10],[10,0]];
-      corners.forEach((c,pi)=>{
-        const idx=c[0]*11+c[1];
-        const cell=allCells[idx];
-        cell.classList.add('home-slot');
-        cell.innerHTML = `<div style="font-size:11px">${COLORS[pi]}</div>`;
-      });
-
-      renderTokens();
-    }
-
-    function setupPlayers(){
-      players = [];
-      const n = parseInt(playersSel.value);
-      playersCount = n;
-      for(let i=0;i<n;i++){
-        players.push({id:i,name:`P${i+1}`,colorIndex:i,isBot:false});
-      }
-      if(mode==='single'){
-        // make only player 0 human, others bots
-        players.forEach((p,idx)=>p.isBot = idx>0);
-      }
-      tokens={};
-      players.forEach(p=>tokens[p.id]=[null,null,null,null]);
-      current=0;
-      updatePlayersUI();
-    }
-
-    function updatePlayersUI(){
-      playersListEl.innerHTML='';
-      players.forEach((p,idx)=>{
-        const row=document.createElement('div');row.className='player-row';
-        const b=document.createElement('div');b.className='badge';b.style.background= getColorCss(p.colorIndex);
-        row.appendChild(b);
-        const t=document.createElement('div');t.textContent = `${p.name} ${p.isBot?"(BOT)":""}`;
-        row.appendChild(t);
-        playersListEl.appendChild(row);
-      });
-      currentPlayerEl.textContent = players[current].name;
-      modeLabel.textContent = mode==='single'?'Single-player':'Pass-and-play';
-    }
-
-    function getColorCss(ci){ return ['#ef4444','#06b6d4','#84cc16','#f59e0b'][ci] }
-
-    function rollDice(){
-      diceVal = Math.floor(Math.random()*6)+1;
-      diceEl.textContent = diceVal;
-      diceEl.style.transform = 'scale(0.9)';
-      setTimeout(()=>diceEl.style.transform='scale(1)',120);
-      log(`${players[current].name} rolled ${diceVal}`);
-      // After roll, if current is bot, perform AI
-      if(players[current].isBot){ setTimeout(()=>botMove(),700); }
-    }
-
-    function botMove(){
-      const p = players[current];
-      const move = findAnyMove(p.id,diceVal);
-      if(move){ performMove(p.id,move.tokenIndex,diceVal); }
-      else { log(p.name+" has no move"); nextTurn(); }
-    }
-
-    function findAnyMove(playerId,dval){
-      const arr = tokens[playerId];
-      // if can enter from home
-      if(dval===6){ for(let i=0;i<4;i++){ if(arr[i]==null) return {tokenIndex:i,fromHome:true}; } }
-      // else try to move token on track
-      for(let i=0;i<4;i++){ if(arr[i]!=null){
-        const newPos = (arr[i]+dval)%52;
-        return {tokenIndex:i,fromHome:false, target:newPos};
-      }}
-      return null;
-    }
-
-    function performMove(playerId, tokenIndex, dval){
-      const p = players.find(x=>x.id===playerId);
-      const arr = tokens[playerId];
-      if(arr[tokenIndex]==null){
-        if(dval!==6){ log('Need 6 to bring token out of home'); nextTurn(); return; }
-        // bring out
-        const pos = START_OFFSETS[p.colorIndex];
-        arr[tokenIndex]=pos;
-        log(`${p.name} brings token ${tokenIndex+1} to ${pos}`);
-        // check capture
-        checkCapture(p.id,pos);
-        renderTokens();
-        // if roll was 6, same player's turn
-        if(dval!==6) nextTurn();
-        return;
-      }
-      // move along track
-      arr[tokenIndex] = (arr[tokenIndex]+dval)%52;
-      log(`${p.name} moves token ${tokenIndex+1} to ${arr[tokenIndex]}`);
-      checkCapture(p.id,arr[tokenIndex]);
-      renderTokens();
-      // simple win detection if token loops back to start N times – simplified: not handling final stretch
-      // Next turn unless rolled 6
-      if(dval!==6) nextTurn();
-    }
-
-    function checkCapture(playerId,pos){
-      // send opponents with same pos to home
-      players.forEach(op=>{
-        if(op.id===playerId) return;
-        tokens[op.id].forEach((tp,ti)=>{
-          if(tp===pos){ tokens[op.id][ti]=null; log(`${players[playerId].name} captured ${op.name}'s token ${ti+1}`); }
-        });
-      });
-    }
-
-    function nextTurn(){
-      current = (current+1)%players.length;
-      updatePlayersUI();
-      // If bot and automatic mode, roll for bot after small delay
-      if(players[current].isBot){ setTimeout(()=>rollDice(),700); }
-    }
-
-    function renderTokens(){
-      // clear existing tokens from cells
-      Array.from(gridEl.querySelectorAll('.token')).forEach(n=>n.remove());
-      // place tokens in track
-      const allCells = Array.from(gridEl.children);
-      players.forEach(p=>{
-        const arr = tokens[p.id];
-        arr.forEach((pos,i)=>{
-          if(pos!=null){
-            // find cell with data-track = pos
-            const cell = gridEl.querySelector(`[data-track='${pos}']`);
-            if(cell){
-              const el = document.createElement('div');el.className = 'token '+COLOR_KEYS[p.colorIndex];el.textContent = (i+1);
-              el.title = `${players[p.id].name} token ${i+1}`;
-              el.style.zIndex=10;
-              // click to move if human and it's their turn
-              el.addEventListener('click',()=>{ if(!players[current].isBot && players[current].id===p.id){ performMove(p.id,i,diceVal); } });
-              cell.appendChild(el);
-            }
-          } else {
-            // token at home -> show in corner home area if needed
-            const corners = [[0,0],[0,10],[10,10],[10,0]];
-            const rc = corners[p.colorIndex];
-            const idx = rc[0]*11+rc[1];
-            const cell = allCells[idx];
-            const el = document.createElement('div');el.className='token '+COLOR_KEYS[p.colorIndex];el.textContent=(i+1);
-            el.title = `${players[p.id].name} home token ${i+1}`;
-            cell.appendChild(el);
-          }
-        });
-      });
-    }
-
-    // UI wiring
-    rollBtn.addEventListener('click', ()=>{
-      if(players[current].isBot){ log('Wait, bot is playing...'); return; }
-      rollDice();
+// create token SVG elements for each token and map to data
+const tokenElems = {}; // tokenElems["p0_0"] => circle element
+function createTokensUI(){
+  tokensLayer.innerHTML = '';
+  players.forEach(p=>{
+    tokens[p.id].forEach((pos,ti)=>{
+      const id = `p${p.id}_t${ti}`;
+      const g = createSVG('g', { id:id, filter:'url(#tokShadow)' });
+      const circle = createSVG('circle', { r:18, cx:50, cy:50, fill:COLORS[p.colorIndex].color, stroke:'#fff', 'stroke-width':4 });
+      const inner = createSVG('circle', { r:9, cx:50, cy:50, fill:'#031a1f', opacity:0.05 });
+      const text = createSVG('text', { x:44, y:56, fontSize:14, fill:'#021', fontWeight:800 });
+      text.textContent = ti+1;
+      g.appendChild(circle); g.appendChild(inner); g.appendChild(text);
+      tokensLayer.appendChild(g);
+      tokenElems[id] = g;
+      // add click handler (pointer events via SVG)
+      g.style.cursor = 'pointer';
+      g.addEventListener('click', ()=> onTokenClicked(p.id, ti));
     });
-    newBtn.addEventListener('click', ()=>{ setupPlayers(); renderTokens(); log('New game started'); });
-    modeSel.addEventListener('change', (e)=>{ mode=e.target.value; setupPlayers(); renderTokens(); updatePlayersUI(); });
-    playersSel.addEventListener('change', ()=>{ setupPlayers(); renderTokens(); });
+  });
+}
 
-    document.getElementById('hintBtn').addEventListener('click', ()=>{
-      const m = findAnyMove(players[current].id,diceVal);
-      if(m) alert('Hint: Move token '+(m.tokenIndex+1)); else alert('No move available');
+// position tokens based on tokens[] data
+function renderTokens(){
+  // ensure number of token elements matches
+  // create missing ones if needed
+  players.forEach(p=>{
+    tokens[p.id].forEach((pos,ti)=>{
+      const id = `p${p.id}_t${ti}`;
+      if(!tokenElems[id]){
+        // create element dynamically
+        const g = createSVG('g', { id:id, filter:'url(#tokShadow)' });
+        const circle = createSVG('circle', { r:18, cx:50, cy:50, fill:COLORS[p.colorIndex].color, stroke:'#fff', 'stroke-width':4 });
+        const inner = createSVG('circle', { r:9, cx:50, cy:50, fill:'#031a1f', opacity:0.05 });
+        const text = createSVG('text', { x:44, y:56, fontSize:14, fill:'#021', fontWeight:800 });
+        text.textContent = ti+1;
+        g.appendChild(circle); g.appendChild(inner); g.appendChild(text);
+        tokensLayer.appendChild(g);
+        tokenElems[id] = g;
+        g.style.cursor='pointer';
+        g.addEventListener('click', ()=> onTokenClicked(p.id, ti));
+      }
+      // compute position
+      const elem = tokenElems[id];
+      if(pos==null){
+        // put in home corner positions
+        const homeCoords = [
+          [140,660],[210,660],[140,730],[210,730], // red home positions
+          [140,120],[210,120],[140,190],[210,190], // green
+          [620,120],[690,120],[620,190],[690,190], // yellow
+          [620,660],[690,660],[620,730],[690,730]  // blue
+        ];
+        const idx = p.colorIndex*4 + ti;
+        moveSVG(elem, homeCoords[idx][0], homeCoords[idx][1]);
+      } else {
+        // on track
+        const [x,y] = TRACK_COORDS[pos % 52];
+        moveSVG(elem, x, y);
+      }
     });
+  });
+}
+function moveSVG(elem, x, y){
+  // animate via transform
+  elem.style.transition = 'transform 420ms cubic-bezier(0.2,0.8,0.2,1)';
+  elem.setAttribute('transform', `translate(${x-50}, ${y-50})`);
+}
 
-    // Initialize
-    makeGrid();
-    setupPlayers();
+// game setup
+function setupPlayers(){
+  players = [];
+  const n = parseInt(document.getElementById('playersSel').value);
+  playersCount = n;
+  for(let i=0;i<n;i++){
+    players.push({ id:i, name: i===0 ? 'You' : `Computer ${i}`, colorIndex:i, isBot: (mode==='single' && i>0) });
+  }
+  tokens = {};
+  players.forEach(p=> tokens[p.id] = [null, null, null, null]);
+  current = 0;
+  updatePlayersUI();
+  createTokensUI();
+  renderTokens();
+  log('New game started with '+n+' players ('+mode+')');
+}
+function updatePlayersUI(){
+  const list = document.getElementById('playersList');
+  list.innerHTML = '';
+  players.forEach(p=>{
+    const div = document.createElement('div'); div.className = 'playerRow';
+    const sw = document.createElement('div'); sw.className='swatch'; sw.style.background = COLORS[p.colorIndex].color;
+    const nm = document.createElement('div'); nm.innerHTML = `<strong>${p.name}</strong> ${p.isBot?'<span style="color:#9fb6c0"> (BOT)</span>':''}`;
+    div.appendChild(sw); div.appendChild(nm);
+    list.appendChild(div);
+  });
+  currentNameEl.textContent = players[current].name;
+}
+
+// dice roll
+function rollDice(){
+  if(rolling) return;
+  rolling = true;
+  diceVal = Math.floor(Math.random()*6)+1;
+  const d = document.getElementById('diceBtn');
+  d.textContent = '...';
+  d.style.transform = 'rotate(40deg) scale(0.96)';
+  setTimeout(()=> {
+    d.style.transform='';
+    d.textContent = diceVal;
+    log(players[current].name + ' rolled ' + diceVal);
+    rolling = false;
+    // if bot, trigger auto move
+    if(players[current].isBot) setTimeout(()=> botAutoMove(), 600);
+  }, 650);
+}
+
+// token click handler
+function onTokenClicked(playerId, tokenIndex){
+  if(players[current].id !== playerId) { log('Not your turn'); return; }
+  // must have rolled a dice first
+  if(diceVal === 0){ log('Roll the dice first'); return; }
+  // try move
+  const pos = tokens[playerId][tokenIndex];
+  if(pos == null){
+    if(diceVal !== 6){ log('Need a 6 to bring out token'); return; }
+    // put at start offset
+    const start = START_OFFSETS(players[playerId].colorIndex);
+    tokens[playerId][tokenIndex] = start;
+    log(players[playerId].name + ' brought token ' + (tokenIndex+1) + ' out');
+    captureAt(playerId, start);
     renderTokens();
-    log('Ready — choose mode and start.');
+    // if 6, same player continues; else next
+    if(diceVal !== 6) nextTurn();
+    diceVal = 0;
+    return;
+  } else {
+    // advance
+    const newPos = (pos + diceVal) % 52;
+    tokens[playerId][tokenIndex] = newPos;
+    log(players[playerId].name + ' moved token ' + (tokenIndex+1) + ' to ' + newPos);
+    captureAt(playerId, newPos);
+    renderTokens();
+    if(diceVal !== 6) nextTurn();
+    diceVal = 0;
+  }
+}
 
-  </script></body>
-</html>
+// capture logic
+function captureAt(playerId, pos){
+  players.forEach(p=>{
+    if(p.id === playerId) return;
+    tokens[p.id].forEach((tpos,ti)=>{
+      if(tpos === pos){
+        tokens[p.id][ti] = null;
+        log(COLORS[players[playerId].colorIndex].name + ' captured ' + players[p].name + "'s token");
+      }
+    });
+  });
+}
+
+// next turn
+function nextTurn(){
+  current = (current + 1) % players.length;
+  updatePlayersUI();
+  // auto roll if bot
+  if(players[current].isBot){
+    setTimeout(()=> rollDice(), 700);
+  }
+}
+
+// bot AI simple
+function botAutoMove(){
+  const p = players[current];
+  // first try bring out if 6 and any home tokens
+  if(diceVal === 6){
+    for(let i=0;i<4;i++) if(tokens[p.id][i] == null){ tokens[p.id][i] = START_OFFSETS[p.colorIndex]; log(p.name+' brought token '+(i+1)+' out'); captureAt(p.id, tokens[p.id][i]); renderTokens(); diceVal = 0; return; }
+  }
+  // else find any movable token
+  for(let i=0;i<4;i++){
+    if(tokens[p.id][i] != null){
+      tokens[p.id][i] = (tokens[p.id][i] + diceVal) % 52;
+      log(p.name+' moved token '+(i+1));
+      captureAt(p.id, tokens[p.id][i]);
+      renderTokens();
+      diceVal = 0;
+      if(diceVal !== 6) nextTurn();
+      return;
+    }
+  }
+  // no move possible
+  log(p.name + ' has no move');
+  diceVal = 0;
+  nextTurn();
+}
+
+// helper: return start offset for a color (based on current mapping)
+function START_OFFSETS(ci){
+  return [0,13,26,39][ci];
+}
+
+// wire UI buttons
+document.getElementById('diceBtn').addEventListener('click', ()=>{
+  // if current is bot and mode single, disable manual
+  if(players[current].isBot){ log('Bot is playing...'); return; }
+  rollDice();
+});
+document.getElementById('newGame').addEventListener('click', ()=> {
+  mode = document.getElementById('modeSel').value;
+  setupPlayers();
+});
+document.getElementById('modeSel').addEventListener('change', (e)=>{
+  mode = e.target.value;
+  setupPlayers();
+});
+document.getElementById('playersSel').addEventListener('change', ()=> setupPlayers());
+document.getElementById('githubHelp').addEventListener('click', ()=> {
+  alert('Deploy: Create repo, add index.html, commit to main, Settings → Pages → branch: main → root → Save. Wait 1-2 min.');
+});
+document.getElementById('downloadBtn').addEventListener('click', ()=> {
+  alert('Download functionality coming soon — for GitHub deploy, just push index.html to repo.');
+});
+
+// init
+drawTrack();
+setupPlayers();
+renderTokens();
+log('Ready — click Roll to play.');
+
+// small helper: resize tokens on window resize to keep aesthetics (re-render positions)
+window.addEventListener('resize', ()=> { renderTokens(); });
+
+</script>
+</body>
+              </html>
